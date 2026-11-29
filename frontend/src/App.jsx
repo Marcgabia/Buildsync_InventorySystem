@@ -1,122 +1,69 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './auth.jsx'
+import Login from './pages/Login.jsx'
+import Products from './pages/Products.jsx'
+import Warehouses from './pages/Warehouses.jsx'
+import Stock from './pages/Stock.jsx'
+import Movements from './pages/Movements.jsx'
+import AdjustTransfer from './pages/AdjustTransfer.jsx'
+import Alerts from './pages/Alerts.jsx'
+import Integrations from './pages/Integrations.jsx'
 
-function App() {
-  const [count, setCount] = useState(0)
-
+function Layout({ children }) {
+  const { user, logout, can } = useAuth()
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand">
+          BuildSync <span>INV</span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+        <nav>
+          <NavLink to="/stock">Stock</NavLink>
+          <NavLink to="/products">Products</NavLink>
+          <NavLink to="/warehouses">Warehouses</NavLink>
+          <NavLink to="/movements">Movement history</NavLink>
+          <NavLink to="/adjust">Adjustment / Transfer</NavLink>
+          <NavLink to="/alerts">Low-stock alerts</NavLink>
+          {can('Admin') && <NavLink to="/settings/integrations">Settings · Integrations</NavLink>}
+        </nav>
+        <div className="user">
+          <div>{user.name}</div>
+          <small>
+            {user.employee_no} · {user.role}
+          </small>
+          <button className="link" onClick={logout}>
+            Logout
+          </button>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      </aside>
+      <main className="content">{children}</main>
+    </div>
   )
 }
 
-export default App
+export default function App() {
+  const { user, can } = useAuth()
+
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="*" element={<Login />} />
+      </Routes>
+    )
+  }
+
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/stock" element={<Stock />} />
+        <Route path="/products" element={<Products />} />
+        <Route path="/warehouses" element={<Warehouses />} />
+        <Route path="/movements" element={<Movements />} />
+        <Route path="/adjust" element={<AdjustTransfer />} />
+        <Route path="/alerts" element={<Alerts />} />
+        {can('Admin') && <Route path="/settings/integrations" element={<Integrations />} />}
+        <Route path="*" element={<Navigate to="/stock" replace />} />
+      </Routes>
+    </Layout>
+  )
+}
