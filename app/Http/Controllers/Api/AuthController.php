@@ -21,12 +21,12 @@ class AuthController extends Controller
         $user = User::where('email', $data['email'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            return IntegrationResponse::error('Mali ang email o password', ['email' => ['Invalid credentials']], 422);
+            return IntegrationResponse::error('Invalid email or password', ['email' => ['Invalid credentials']], 422);
         }
 
-        // F1: tanggihan kapag can_login = false (Suspended / Resigned / Terminated sa HR).
+        // F1: reject when can_login = false (Suspended / Resigned / Terminated in HR).
         if (! $user->can_login) {
-            return IntegrationResponse::error('Hindi na aktibo ang account na ito', [
+            return IntegrationResponse::error('This account is no longer active', [
                 'email' => ['Account disabled ('.($user->employment_status ?? 'inactive').')'],
             ], 403);
         }

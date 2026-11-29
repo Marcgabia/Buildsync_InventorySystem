@@ -24,10 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Lahat ng /api/* ay sumasagot ng JSON sa format ng B5.
+        // Every /api/* route answers with JSON in the B5 format.
         $exceptions->shouldRenderJsonWhen(fn (Request $r) => $r->is('api/*') || $r->expectsJson());
 
-        // Error galing sa StockMovementService (kulang na stock, maling sku, atbp.) → 422 (B9).
+        // Errors from StockMovementService (insufficient stock, unknown sku, etc.) → 422 (B9).
         $exceptions->render(function (\App\Exceptions\StockMovementException $e) {
             return IntegrationResponse::error($e->getMessage(), $e->errors, 422);
         });

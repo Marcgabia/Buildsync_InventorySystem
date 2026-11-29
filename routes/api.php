@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 /*
 |--------------------------------------------------------------------------
 | Integration API (B5/B7): /api/integration/v1/...
-| /health ay walang key; lahat ng iba ay may integration.key (X-API-KEY).
+| /health needs no key; every other route uses integration.key (X-API-KEY).
 |--------------------------------------------------------------------------
 */
 Route::prefix('integration/v1')->group(function () {
@@ -23,7 +23,7 @@ Route::prefix('integration/v1')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| Sariling API ng INV frontend (React). Login gamit ang Sanctum token.
+| Internal API for the INV frontend (React). Authenticated with Sanctum tokens.
 |--------------------------------------------------------------------------
 */
 Route::post('/login', [Api\AuthController::class, 'login'])->middleware('throttle:10,1');
@@ -40,11 +40,11 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureCanLogin::class])-
     Route::get('/movements', [Api\MovementController::class, 'index']);
     Route::get('/alerts', [Api\AlertController::class, 'index']);
 
-    // Lahat ng role: adjustment at transfer (dumadaan sa StockMovementService)
+    // All roles: adjustments and transfers (both go through StockMovementService)
     Route::post('/adjustments', [Api\MovementController::class, 'adjust']);
     Route::post('/transfers', [Api\MovementController::class, 'transfer']);
 
-    // Admin at Manager: pag-edit ng products at warehouses
+    // Admin and Manager: create/edit products and warehouses
     Route::middleware('role:Admin,Manager')->group(function () {
         Route::post('/products', [Api\ProductController::class, 'store']);
         Route::put('/products/{sku}', [Api\ProductController::class, 'update']);
@@ -52,7 +52,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureCanLogin::class])-
         Route::put('/warehouses/{code}', [Api\WarehouseController::class, 'update']);
     });
 
-    // Admin lang: Integrations page (Settings)
+    // Admin only: Integrations page (Settings)
     Route::middleware('role:Admin')->prefix('integrations')->group(function () {
         Route::get('/health', [Api\IntegrationAdminController::class, 'health']);
         Route::get('/outbox', [Api\IntegrationAdminController::class, 'outbox']);

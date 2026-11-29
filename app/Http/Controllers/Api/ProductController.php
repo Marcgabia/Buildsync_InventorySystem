@@ -43,8 +43,8 @@ class ProductController extends Controller
     }
 
     /**
-     * Hindi kasama ang preferred_supplier_code: galing iyon sa kopya ng supplier_products (PROC).
-     * Hindi rin ang stock: dumadaan lang iyon sa stock movements.
+     * preferred_supplier_code is not editable: it comes from the supplier_products copy (PROC).
+     * Stock is not editable either: it only changes through stock movements.
      */
     private function validated(Request $request, ?Product $product): array
     {

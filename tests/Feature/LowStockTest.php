@@ -36,8 +36,8 @@ class LowStockTest extends IntegrationTestCase
             'source_system' => 'INV',
             'reference_number' => $alert->alert_number,
             'branch_code' => 'BR-001',
-            'requested_by' => 'EMP-0007',        // Active sa DEP-005 ng BR-001
-            'needed_by' => '2026-11-26',         // ngayon + 3 araw (lead time ng SUP-0001)
+            'requested_by' => 'EMP-0007',        // Active employee in DEP-005 of BR-001
+            'needed_by' => '2026-11-26',         // today + 3 days (lead time of SUP-0001)
             'items' => [['sku' => 'SKU-0001', 'quantity' => 50, 'reason' => 'Below reorder level']],
         ], $row->payload);
         $this->assertMatchesRegularExpression('/^LSA-20261123-0001$/', $alert->alert_number);

@@ -7,7 +7,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-/** B5: ?updated_since=<ISO date> at ?per_page= (default 100). */
+/** B5: ?updated_since=<ISO date> and ?per_page= (default 100). */
 trait ListsWithUpdatedSince
 {
     protected function listParams(Request $request): array

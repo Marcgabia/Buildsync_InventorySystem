@@ -15,14 +15,14 @@ use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * Binabasa ang database/seeders/data/*.csv (Bahagi C) at nag-u-upsert gamit ang CODE.
- * Ligtas ulitin: walang doble (upsert sa code, at OPEN-<sku>-<warehouse_code> bilang reference).
+ * Reads database/seeders/data/*.csv (shared sample data) and upserts by business code.
+ * Safe to re-run: upserts by code, and opening balances use OPEN-<sku>-<warehouse_code> as reference.
  *
  *   php artisan db:seed --class=MasterDataSeeder
  */
 class MasterDataSeeder extends Seeder
 {
-    /** Mga user account para sa local (A3). Default na password: "password". */
+    /** Local user accounts (A3). Default password: "password". */
     private const USERS = [
         'EMP-0001' => 'Admin',
         'EMP-0002' => 'Manager',
@@ -31,7 +31,7 @@ class MasterDataSeeder extends Seeder
 
     public function run(StockMovementService $movements): void
     {
-        // Mga kopya galing HR
+        // Read-only copies owned by HR
         foreach ($this->csv('branches') as $r) {
             Branch::updateOrCreate(['branch_code' => $r['branch_code']], [
                 'name' => $r['name'], 'city' => $r['city'], 'status' => $r['status'],
@@ -55,7 +55,7 @@ class MasterDataSeeder extends Seeder
             ]);
         }
 
-        // Mga kopya galing PROC
+        // Read-only copies owned by PROC
         foreach ($this->csv('suppliers') as $r) {
             Supplier::updateOrCreate(['supplier_code' => $r['supplier_code']], [
                 'name' => $r['name'], 'contact_person' => $r['contact_person'],
@@ -70,7 +70,7 @@ class MasterDataSeeder extends Seeder
             ]);
         }
 
-        // Sariling data ng INV
+        // Data owned by INV
         foreach ($this->csv('warehouses') as $r) {
             Warehouse::updateOrCreate(['warehouse_code' => $r['warehouse_code']], [
                 'name' => $r['name'], 'branch_code' => $r['branch_code'],
@@ -91,7 +91,7 @@ class MasterDataSeeder extends Seeder
             ]);
         }
 
-        // initial_stock.csv → OPENING_BALANCE movement (dumadaan sa service, hindi direktang edit ng stock).
+        // initial_stock.csv → OPENING_BALANCE movements (posted through the service, never a direct stock edit).
         $posted = 0;
         foreach ($this->csv('initial_stock') as $r) {
             $result = $movements->post([
@@ -122,7 +122,7 @@ class MasterDataSeeder extends Seeder
             $user->save();
         }
 
-        $this->command?->info("MasterDataSeeder: tapos. Bagong OPENING_BALANCE movements: {$posted}");
+        $this->command?->info("MasterDataSeeder done. New OPENING_BALANCE movements: {$posted}");
     }
 
     /** @return array<int, array<string, string>> */
@@ -130,7 +130,7 @@ class MasterDataSeeder extends Seeder
     {
         $path = database_path("seeders/data/{$name}.csv");
         if (! is_file($path)) {
-            throw new RuntimeException("Wala ang CSV: {$path}");
+            throw new RuntimeException("CSV file not found: {$path}");
         }
 
         $handle = fopen($path, 'r');

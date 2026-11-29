@@ -20,7 +20,7 @@ export function AuthProvider({ children }) {
     try {
       await api.post('/logout')
     } catch {
-      /* okay lang kahit mag-fail */
+      /* ignore: the token is removed locally anyway */
     }
     localStorage.removeItem('inv_token')
     localStorage.removeItem('inv_user')

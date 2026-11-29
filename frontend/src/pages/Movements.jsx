@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Badge from '../components/Badge.jsx'
 import useFetch from '../useFetch'
 import { clean, fmt } from '../format'
 
@@ -21,92 +22,101 @@ export default function Movements() {
   const meta = data?.meta
 
   return (
-    <>
-      <header className="page-head">
-        <h2>Movement history</h2>
-      </header>
-      <div className="filters">
+    <section className="card">
+      <div className="toolbar">
         <select value={f.movement_type} onChange={set('movement_type')}>
-          <option value="">Lahat ng type</option>
+          <option value="">All types</option>
           {TYPES.map((t) => (
             <option key={t}>{t}</option>
           ))}
         </select>
         <select value={f.source_system} onChange={set('source_system')}>
-          <option value="">Lahat ng source</option>
+          <option value="">All sources</option>
           <option>CRM</option>
           <option>PROC</option>
           <option>INV</option>
         </select>
         <input placeholder="Reference number" value={f.reference_number} onChange={set('reference_number')} />
-        <input placeholder="SKU" value={f.sku} onChange={set('sku')} />
+        <input placeholder="SKU" value={f.sku} onChange={set('sku')} className="narrow" />
         <label className="inline">
-          Mula <input type="date" value={f.date_from} onChange={set('date_from')} />
+          From <input type="date" value={f.date_from} onChange={set('date_from')} />
         </label>
         <label className="inline">
-          Hanggang <input type="date" value={f.date_to} onChange={set('date_to')} />
+          To <input type="date" value={f.date_to} onChange={set('date_to')} />
         </label>
       </div>
+
       {error && <div className="alert error">{error}</div>}
-      {loading ? (
-        <p className="muted">Loading…</p>
-      ) : (
-        <>
-          <table>
-            <thead>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Movement</th>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Source</th>
+              <th>Reference</th>
+              <th>Warehouse</th>
+              <th>Items (before → after)</th>
+              <th>By</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && (
               <tr>
-                <th>Movement #</th>
-                <th>Petsa</th>
-                <th>Type</th>
-                <th>Source</th>
-                <th>Reference</th>
-                <th>Warehouse</th>
-                <th>Items (bago → pagkatapos)</th>
-                <th>By</th>
+                <td colSpan="8" className="empty">
+                  Loading…
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {data?.items.map((m) => (
+            )}
+            {!loading &&
+              data?.items.map((m) => (
                 <tr key={m.movement_number}>
-                  <td>{m.movement_number}</td>
-                  <td>{fmt(m.created_at)}</td>
+                  <td className="mono">{m.movement_number}</td>
+                  <td className="muted">{fmt(m.created_at)}</td>
                   <td>
-                    <span className={`badge ${m.movement_type.endsWith('_OUT') ? 'out' : 'in'}`}>{m.movement_type}</span>
+                    <Badge value={m.movement_type} tone={m.movement_type.endsWith('_OUT') ? 'red' : 'green'} />
                   </td>
                   <td>{m.source_system}</td>
-                  <td>{m.reference_number}</td>
+                  <td className="mono">{m.reference_number}</td>
                   <td>{m.warehouse_code}</td>
                   <td>
                     {m.items.map((i) => (
-                      <div key={i.sku}>
-                        {i.sku} × {i.quantity} ({i.quantity_before} → {i.quantity_after})
+                      <div key={i.sku} className="item-line">
+                        <span className="mono">{i.sku}</span> × {i.quantity}{' '}
+                        <span className="muted">
+                          ({i.quantity_before} → {i.quantity_after})
+                        </span>
                       </div>
                     ))}
                   </td>
-                  <td>{m.performed_by || '—'}</td>
+                  <td>{m.performed_by || <span className="muted">—</span>}</td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-          {meta && (
-            <div className="pager">
-              <button className="secondary" disabled={meta.current_page <= 1} onClick={() => setF({ ...f, page: meta.current_page - 1 })}>
-                ‹ Prev
-              </button>
-              <span>
-                Page {meta.current_page} / {meta.last_page} · {meta.total} na movement
-              </span>
-              <button
-                className="secondary"
-                disabled={meta.current_page >= meta.last_page}
-                onClick={() => setF({ ...f, page: meta.current_page + 1 })}
-              >
-                Next ›
-              </button>
-            </div>
-          )}
-        </>
+            {!loading && data?.items.length === 0 && (
+              <tr>
+                <td colSpan="8" className="empty">
+                  No movements match the filters.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {meta && meta.last_page > 1 && (
+        <div className="pager">
+          <button className="btn" disabled={meta.current_page <= 1} onClick={() => setF({ ...f, page: meta.current_page - 1 })}>
+            ‹ Previous
+          </button>
+          <span className="muted">
+            Page {meta.current_page} of {meta.last_page} · {meta.total} movements
+          </span>
+          <button className="btn" disabled={meta.current_page >= meta.last_page} onClick={() => setF({ ...f, page: meta.current_page + 1 })}>
+            Next ›
+          </button>
+        </div>
       )}
-    </>
+    </section>
   )
 }

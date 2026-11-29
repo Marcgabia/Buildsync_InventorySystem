@@ -17,7 +17,7 @@ class MovementController extends Controller
     {
     }
 
-    /** Movement history. Filter: movement_type, source_system, reference_number, sku, date_from, date_to */
+    /** Movement history. Filters: movement_type, source_system, reference_number, sku, date_from, date_to */
     public function index(Request $request)
     {
         $q = StockMovement::with('items')->latest('id');
@@ -57,7 +57,7 @@ class MovementController extends Controller
         ]);
     }
 
-    /** Adjustment: ADJUSTMENT_IN o ADJUSTMENT_OUT, dumadaan sa parehong service. */
+    /** Adjustment: ADJUSTMENT_IN or ADJUSTMENT_OUT through the same service. */
     public function adjust(Request $request)
     {
         $data = $request->validate([
@@ -82,7 +82,7 @@ class MovementController extends Controller
         return IntegrationResponse::ok(['movement_number' => $result['movement']->movement_number], 'Adjustment posted', 201);
     }
 
-    /** Transfer: TRANSFER_OUT sa pinanggalingan + TRANSFER_IN sa pupuntahan, sa iisang transaction. */
+    /** Transfer: TRANSFER_OUT at the source + TRANSFER_IN at the destination, in one transaction. */
     public function transfer(Request $request)
     {
         $data = $request->validate([

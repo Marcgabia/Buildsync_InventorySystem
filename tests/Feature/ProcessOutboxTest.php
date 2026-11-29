@@ -55,11 +55,11 @@ class ProcessOutboxTest extends IntegrationTestCase
         $this->assertSame(['pending', 1], [$row->status, $row->attempts]);
         $this->assertEqualsWithDelta(now()->addMinute()->timestamp, $row->next_attempt_at->timestamp, 5);
 
-        // Hindi pa oras: hindi muna ipapadala.
+        // Not due yet: must not be sent.
         $this->artisan('integration:process-outbox');
         $this->assertSame(1, $row->fresh()->attempts);
 
-        // 1, 2, 4, 8 minuto; pang-5 na attempt → failed.
+        // Backoff of 1, 2, 4, 8 minutes; the 5th attempt marks it failed.
         foreach ([2 => 2, 3 => 4, 4 => 8] as $attempt => $minutes) {
             $this->travelTo($row->fresh()->next_attempt_at);
             $this->artisan('integration:process-outbox');

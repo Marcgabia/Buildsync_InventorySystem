@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sinusuri ang X-API-KEY laban sa config('integration.api_key') gamit ang hash_equals() (B5).
- * Isinusulat din sa integration_logs ang bawat papasok na request (direction = in).
+ * Validates X-API-KEY against config('integration.api_key') with hash_equals() (B5)
+ * and records every incoming request in integration_logs (direction = in).
  */
 class VerifyIntegrationKey
 {
@@ -48,7 +48,7 @@ class VerifyIntegrationKey
                 'duration_ms' => (int) round((microtime(true) - $started) * 1000),
             ]);
         } catch (\Throwable $e) {
-            report($e); // huwag hayaang masira ang sagot dahil lang sa log
+            report($e); // logging must never break the response
         }
     }
 }

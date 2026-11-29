@@ -1,7 +1,6 @@
 import axios from 'axios'
 
-// BASAHIN-MUNA.md: gamitin ang import.meta.env.VITE_API_URL bilang base URL.
-// Sa Docker, ipinapasa ito ng docker-compose.yml (http://<host>:8000/api).
+// The API base URL comes from VITE_API_URL (set by docker-compose.yml at build time).
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
   headers: { Accept: 'application/json' },
@@ -25,7 +24,7 @@ api.interceptors.response.use(
   },
 )
 
-/** Kunin ang mensahe ng error sa B5 format para ipakita sa user. */
+/** Build a readable message from an API error (B5 format). */
 export function errorText(err) {
   const body = err.response?.data
   if (!body) return err.message

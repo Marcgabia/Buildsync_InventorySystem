@@ -24,7 +24,7 @@ class Product extends Model
         return $this->hasMany(Stock::class, 'sku', 'sku');
     }
 
-    /** Format para sa GET /products (B9). */
+    /** Shape used by GET /products (B9). */
     public function toIntegrationArray(): array
     {
         return [

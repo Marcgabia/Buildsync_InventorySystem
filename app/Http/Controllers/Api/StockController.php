@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class StockController extends Controller
 {
-    /** Stock bawat SKU, bawat warehouse. Filter: sku, warehouse_code, branch_code, low_only=1 */
+    /** Stock per SKU per warehouse. Filters: sku, warehouse_code, branch_code, low_only=1 */
     public function index(Request $request)
     {
         $q = DB::table('stocks')

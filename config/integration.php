@@ -1,23 +1,23 @@
 <?php
 
 /*
-| Integration settings (Bahagi B6 / B7).
-| Lahat ng value ay galing sa .env. Hal. config('integration.systems.PROC.url')
+| Integration settings (team standard B6 / B7).
+| All values come from .env, e.g. config('integration.systems.PROC.url')
 */
 
 return [
-    // Ang code ng system na ito: CRM, PROC, INV o HR.
+    // Code of this system: CRM, PROC, INV or HR.
     'system_code' => env('SYSTEM_CODE', 'INV'),
 
-    // false sa Yugto 1: walang ipapadala ang outbox, mananatiling pending.
+    // false during Phase 1: the outbox sends nothing and rows stay pending.
     'enabled' => filter_var(env('INTEGRATION_ENABLED', false), FILTER_VALIDATE_BOOL),
 
-    // Sariling key: ito ang hinihingi natin sa X-API-KEY ng papasok na request.
+    // Our own key: required in the X-API-KEY header of incoming requests.
     'api_key' => env('INTEGRATION_API_KEY'),
 
     'version' => 'v1',
 
-    // Ang ibang system: base URL (may /api/integration/v1 na) at ang key nila.
+    // Other systems: base URL (already ending in /api/integration/v1) and their key.
     'systems' => [
         'CRM' => ['url' => env('CRM_API_URL'), 'key' => env('CRM_API_KEY')],
         'PROC' => ['url' => env('PROC_API_URL'), 'key' => env('PROC_API_KEY')],
@@ -25,7 +25,7 @@ return [
         'HR' => ['url' => env('HR_API_URL'), 'key' => env('HR_API_KEY')],
     ],
 
-    // Retry rule (B7): 1, 2, 4, 8 minuto; failed pagdating ng 5 attempts.
+    // Retry rule (B7): wait 1, 2, 4, 8 minutes; mark failed after 5 attempts.
     'max_attempts' => 5,
     'timeout' => 10,
 ];

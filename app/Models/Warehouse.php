@@ -16,7 +16,7 @@ class Warehouse extends Model
         return $this->belongsTo(Branch::class, 'branch_code', 'branch_code');
     }
 
-    /** Ang default na warehouse ng isang branch (ginagamit kapag null ang warehouse_code). */
+    /** Default warehouse of a branch (used when warehouse_code is null). */
     public static function defaultFor(string $branchCode): ?self
     {
         return static::where('branch_code', $branchCode)

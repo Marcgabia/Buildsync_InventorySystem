@@ -5,9 +5,9 @@ namespace App\Support;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Gumagawa ng numero na PREFIX-YYYYMMDD-0001 (A3).
- * Nagsisimula ulit sa 0001 bawat araw. Ginagawa sa loob ng transaction
- * at naka-lock ang sequence row, kaya walang dobleng numero kahit sabay-sabay.
+ * Generates document numbers like PREFIX-YYYYMMDD-0001 (A3).
+ * The counter restarts at 0001 every day. It runs inside a transaction with the
+ * sequence row locked, so concurrent requests never get the same number.
  */
 class NumberGenerator
 {

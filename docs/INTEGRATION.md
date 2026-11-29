@@ -1,24 +1,24 @@
-# INV – Integration API (Inventory, Member 3)
+# INV Integration API
 
-Base URL: `http://<INV host>:8000/api/integration/v1`  (ito ang `INV_API_URL` ng ibang system)
+Base URL: `http://<INV host>:8000/api/integration/v1` (this is the `INV_API_URL` used by the other systems)
 
-- **Security:** header na `X-API-KEY: <INTEGRATION_API_KEY ng INV>`. Walang key o mali ang key → `401`.
-  Ang key ay ibinibigay sa pribadong mensahe, hindi sa docs.
-- **Format ng sagot (B5):**
-  - ok: `{"success": true, "message": "...", "data": ...}`
+- **Authentication:** header `X-API-KEY: <INV's INTEGRATION_API_KEY>`. A missing or wrong key returns `401`.
+  The key is shared privately, never in documentation or code.
+- **Response format:**
+  - success: `{"success": true, "message": "...", "data": ...}`
   - error: `{"success": false, "message": "...", "errors": {...}}` (401 / 404 / 422)
-- **Petsa:** ISO 8601 na may `+08:00`. **Pera:** string na 2 decimals. **Quantity:** integer.
-- **Listahan (GET):** `?updated_since=<ISO date>` at `?per_page=` (default 100, max 500), `?page=`.
-  Sagot: `"data": {"items": [...], "meta": {"current_page":1,"last_page":1,"per_page":100,"total":9}}`
-- **Ang code lang ang ipinapasa** (sku, warehouse_code, branch_code, movement_number), hindi kailanman ang database id.
+- **Dates:** ISO 8601 with `+08:00`. **Money:** string with 2 decimals. **Quantity:** integer.
+- **Lists (GET):** support `?updated_since=<ISO date>`, `?per_page=` (default 100, max 500) and `?page=`.
+  Shape: `"data": {"items": [...], "meta": {"current_page":1,"last_page":1,"per_page":100,"total":9}}`
+- **Business codes only** (sku, warehouse_code, branch_code, movement_number) are exchanged, never database ids.
 
-| Method & path | Key? | Para kanino |
+| Method & path | Key | Used by |
 |---|---|---|
-| `GET /health` | wala | lahat |
-| `GET /products` | oo | CRM, PROC (F2) |
-| `GET /warehouses` | oo | CRM, PROC (F2) |
-| `GET /stock` | oo | CRM, PROC (F2) |
-| `POST /stock-movements` | oo | CRM (F3), PROC (F5) |
+| `GET /health` | no | everyone |
+| `GET /products` | yes | CRM, PROC (F2) |
+| `GET /warehouses` | yes | CRM, PROC (F2) |
+| `GET /stock` | yes | CRM, PROC (F2) |
+| `POST /stock-movements` | yes | CRM (F3), PROC (F5) |
 
 ---
 
@@ -53,7 +53,7 @@ curl -H "X-API-KEY: $INV_API_KEY" "http://localhost:8000/api/integration/v1/prod
 }
 ```
 
-> Tip: sa `updated_since`, gawing `%2B08:00` ang `+08:00` sa URL (kasi ang `+` ay nagiging space).
+> Encode `+08:00` as `%2B08:00` in query strings; a raw `+` is read as a space.
 
 ## GET /warehouses
 
@@ -69,7 +69,7 @@ curl -H "X-API-KEY: $INV_API_KEY" http://localhost:8000/api/integration/v1/wareh
 
 ## GET /stock
 
-Filter: `?sku=`, `?branch_code=`, `?warehouse_code=` (puwedeng pagsamahin).
+Filters: `?sku=`, `?branch_code=`, `?warehouse_code=` (can be combined).
 
 ```bash
 curl -H "X-API-KEY: $INV_API_KEY" "http://localhost:8000/api/integration/v1/stock?sku=SKU-0001&branch_code=BR-001"
@@ -83,12 +83,12 @@ curl -H "X-API-KEY: $INV_API_KEY" "http://localhost:8000/api/integration/v1/stoc
 
 ## POST /stock-movements
 
-| movement_type | Galing |
+| movement_type | Allowed source |
 |---|---|
-| `SALE_OUT` (bawas), `SALE_RETURN` (dagdag) | CRM lang |
-| `PURCHASE_IN` (dagdag), `SUPPLIER_RETURN_OUT` (bawas) | PROC lang |
+| `SALE_OUT` (decrease), `SALE_RETURN` (increase) | CRM only |
+| `PURCHASE_IN` (increase), `SUPPLIER_RETURN_OUT` (decrease) | PROC only |
 
-Kapag `null` ang `warehouse_code`, ang **default warehouse ng `branch_code`** ang gagamitin.
+When `warehouse_code` is `null`, INV uses the **default warehouse of `branch_code`**.
 
 ```bash
 curl -X POST http://localhost:8000/api/integration/v1/stock-movements \
@@ -98,40 +98,40 @@ curl -X POST http://localhost:8000/api/integration/v1/stock-movements \
        "items":[{"sku":"SKU-0001","quantity":2}],"remarks":"Sale"}'
 ```
 
-**201 – bago:**
+**201 – created:**
 ```json
 {"success":true,"message":"Stock movement posted","data":{"movement_number":"SM-20261123-0007","status":"posted"}}
 ```
 
-**200 – inulit ang parehong `source_system` + `reference_number`** (walang doble, ibinabalik ang dating numero):
+**200 – repeated `source_system` + `reference_number`** (no duplicate; the original movement number is returned):
 ```json
 {"success":true,"message":"Already received (no duplicate)","data":{"movement_number":"SM-20261123-0007","status":"posted"}}
 ```
 
-**422 – kulang ang stock** (all-or-nothing: walang nabago kahit sa ibang items):
+**422 – insufficient stock** (all-or-nothing: no item is changed):
 ```json
 {"success":false,"message":"Insufficient stock","errors":{"items.0.quantity":["Only 1 left for SKU-0001 in WH-001"]}}
 ```
 
-**Iba pang 422:**
+**Other 422 responses:**
 
-| Kaso | Halimbawang `errors` |
+| Case | `errors` |
 |---|---|
-| Hindi kilalang sku | `{"items.0.sku":["Unknown sku SKU-9999"]}` |
-| Hindi kilalang branch | `{"branch_code":["Unknown branch_code BR-999"]}` |
-| Hindi kilalang warehouse | `{"warehouse_code":["Unknown warehouse_code WH-999"]}` |
-| Warehouse na hindi sa branch na iyon | `{"warehouse_code":["WH-002 does not belong to BR-001"]}` |
-| quantity na hindi integer ≥ 1 | `{"items.0.quantity":["The items.0.quantity field must be at least 1."]}` |
-| Hindi bagay ang type sa source (hal. CRM + PURCHASE_IN) | `{"movement_type":["PURCHASE_IN is not allowed for source_system CRM"]}` |
+| Unknown sku | `{"items.0.sku":["Unknown sku SKU-9999"]}` |
+| Unknown branch | `{"branch_code":["Unknown branch_code BR-999"]}` |
+| Unknown warehouse | `{"warehouse_code":["Unknown warehouse_code WH-999"]}` |
+| Warehouse not in that branch | `{"warehouse_code":["WH-002 does not belong to BR-001"]}` |
+| Quantity not an integer ≥ 1 | `{"items.0.quantity":["The items.0.quantity field must be at least 1."]}` |
+| Type not allowed for the source (e.g. CRM + PURCHASE_IN) | `{"movement_type":["PURCHASE_IN is not allowed for source_system CRM"]}` |
 
 ---
 
-## Ang tinatawag ng INV (palabas, dumadaan sa outbox)
+## Outgoing calls (sent through the outbox)
 
 ### F4 – POST {PROC}/purchase-requests
 
-Kapag ang stock ng isang SKU sa isang warehouse ay **≤ reorder_level** pagkatapos ng bawas, at wala pang `Open` na alert:
-gagawa ang INV ng `low_stock_alerts` row (`LSA-YYYYMMDD-0001`) at maglalagay sa outbox ng:
+When stock of a SKU in a warehouse drops to **≤ reorder_level** after a decrease and there is no open alert yet,
+INV creates a `low_stock_alerts` row (`LSA-YYYYMMDD-0001`) and queues:
 
 ```json
 {"source_system":"INV","reference_number":"LSA-20261123-0001","branch_code":"BR-001",
@@ -139,23 +139,23 @@ gagawa ang INV ng `low_stock_alerts` row (`LSA-YYYYMMDD-0001`) at maglalagay sa 
  "items":[{"sku":"SKU-0050","quantity":50,"reason":"Below reorder level"}]}
 ```
 
-- `quantity` = `reorder_quantity` ng product
-- `needed_by` = ngayon + `lead_time_days` ng preferred supplier (o + 7 araw kung wala)
-- `requested_by` = Active na empleyado sa DEP-005 (Warehouse) ng branch, o `null`
-- Inaasahang sagot ng PROC: `{"success":true,"data":{"pr_number":"PR-20261123-0003","status":"Pending"}}` → ise-save ang `pr_number` sa alert.
-- Kapag tumaas ulit ang stock sa itaas ng `reorder_level`, magiging `Closed` ang alert.
+- `quantity` = the product's `reorder_quantity`
+- `needed_by` = today + `lead_time_days` of the preferred supplier (today + 7 days if unknown)
+- `requested_by` = an active employee of DEP-005 (Warehouse) in that branch, or `null`
+- Expected PROC response: `{"success":true,"data":{"pr_number":"PR-20261123-0003","status":"Pending"}}`; the `pr_number` is stored on the alert.
+- When stock rises above `reorder_level` again, the alert is closed.
 
-### Outbox at retry (B7)
+### Outbox and retries
 
-- `php artisan integration:process-outbox` (bawat minuto sa scheduler). Walang ipinapadala kapag `INTEGRATION_ENABLED=false`.
-- Kapag nag-fail: `attempts + 1`, susubukan ulit pagkatapos ng 1, 2, 4, 8 minuto; pagdating ng 5 attempts → `failed`.
-- `422` na sagot → `failed` agad. May **Retry** button sa *Settings · Integrations* (Admin).
+- `php artisan integration:process-outbox` runs every minute from the scheduler. Nothing is sent while `INTEGRATION_ENABLED=false`.
+- On failure: `attempts + 1`, retried after 1, 2, 4 and 8 minutes; after 5 attempts the row is `failed`.
+- A `422` response fails immediately. Failed rows can be retried from **Settings → Integrations** (Admin).
 
-### Mga kopya na kinukuha ng INV (Yugto 2)
+### Master data pulled by INV
 
-`php artisan integration:sync-masterdata` (bawat 15 minuto), gamit ang `updated_since`, lahat ng page:
+`php artisan integration:sync-masterdata` (every 15 minutes) uses `updated_since` and reads every page:
 
-| Galing | Endpoint | Saan napupunta |
+| Owner | Endpoints | Stored in |
 |---|---|---|
-| HR | `GET /employees`, `/branches`, `/departments` | `employees`, `branches`, `departments`; ina-update ang `users` (can_login; buburahin ang tokens kapag false) |
-| PROC | `GET /suppliers`, `/supplier-products` | `suppliers`, `supplier_products`; ina-update ang `products.preferred_supplier_code` |
+| HR | `GET /employees`, `/branches`, `/departments` | `employees`, `branches`, `departments`; updates `users.can_login` and revokes tokens when false |
+| PROC | `GET /suppliers`, `/supplier-products` | `suppliers`, `supplier_products`; updates `products.preferred_supplier_code` |

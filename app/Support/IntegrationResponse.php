@@ -7,7 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
 /**
- * Iisang format ng sagot (B5):
+ * Standard response format (B5):
  *   ok:    {"success": true,  "message": "...", "data": ...}
  *   error: {"success": false, "message": "...", "errors": {...}}
  */
@@ -32,7 +32,7 @@ class IntegrationResponse
     }
 
     /**
-     * Listahan: "data": {"items": [...], "meta": {"current_page":1,"last_page":1,"total":9}}
+     * List: "data": {"items": [...], "meta": {"current_page":1,"last_page":1,"total":9}}
      */
     public static function paginated(LengthAwarePaginator $page, callable $transform, string $message = 'OK'): JsonResponse
     {
@@ -47,7 +47,7 @@ class IntegrationResponse
         ], $message);
     }
 
-    /** Petsa sa ISO 8601 na may +08:00 (B5). */
+    /** Date as ISO 8601 with +08:00 offset (B5). */
     public static function date($value): ?string
     {
         return $value

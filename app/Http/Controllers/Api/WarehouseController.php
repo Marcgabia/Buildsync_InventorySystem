@@ -49,7 +49,7 @@ class WarehouseController extends Controller
         ];
     }
 
-    /** Isa lang na default bawat branch: kapag ginawang default, tanggalin sa iba. */
+    /** One default per branch: setting a new default clears the others. */
     private function save(Warehouse $warehouse, array $data): Warehouse
     {
         if (! empty($data['is_default'])) {

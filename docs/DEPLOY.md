@@ -1,4 +1,4 @@
-# Deploy ng INV sa AWS EC2
+# Deployment (AWS EC2)
 
 | | |
 |---|---|
@@ -6,72 +6,71 @@
 | Elastic IP | `52.62.182.195` |
 | Frontend | http://52.62.182.195:5173 |
 | API (`INV_API_URL`) | `http://52.62.182.195:8000/api/integration/v1` |
-| Code sa server | `~/app` (git clone ng repo) |
-| Sikreto | `~/app/.env` sa server lang (HUWAG i-commit) |
+| Code on server | `~/app` (clone of this repository) |
+| Secrets | `~/app/.env` on the server only (never committed) |
 
-Pag-login sa server (PowerShell sa laptop):
+Connect to the server (PowerShell):
 
 ```powershell
 ssh -i $HOME\.ssh\inv_key.pem ubuntu@52.62.182.195
 ```
 
-## Pag-update ng code
+## Updating the application
 
 ```bash
-# sa laptop
+# on your machine
 git push
 
-# sa server
+# on the server
 cd ~/app
 git pull
-sudo docker compose up -d --build      # kusang nagma-migrate ang api
-sudo docker compose ps                  # dapat 4 na Up
+sudo docker compose up -d --build      # the api container runs migrations on start
+sudo docker compose ps                  # all 4 services should be Up
 ```
 
-Kapag LIVE na (A2): bagong migration lang na nullable o may default, at mag-backup muna:
+Rules for the live database:
 
-```bash
-sudo docker compose exec -T db mysqldump -uapp_user -papp_password app_db > ~/backup-$(date +%F-%H%M).sql
-```
+- Schema changes are new migrations with nullable columns or defaults.
+- Back up before migrating:
+  ```bash
+  sudo docker compose exec -T db mysqldump -uapp_user -papp_password app_db > ~/backup-$(date +%F-%H%M).sql
+  ```
+- Never run the full `db:seed`. Only `MasterDataSeeder`, and only when needed (it is safe to re-run).
 
-**Huwag patakbuhin ang buong `db:seed`.** Ang `MasterDataSeeder` lang, at kung kailangan lang (ligtas itong ulitin, walang doble).
+## Phase 2: connecting CRM, PROC and HR
 
-## Yugto 2: pagkonekta sa CRM, PROC at HR
-
-1. Kunin sa bawat kagrupo (key sa pribadong mensahe): `CRM_API_URL` + `CRM_API_KEY`, `PROC_API_URL` + `PROC_API_KEY`, `HR_API_URL` + `HR_API_KEY`.
-   Ang URL ay may `/api/integration/v1` na, hal. `http://13.250.10.20:8000/api/integration/v1`.
-2. Sa server, i-edit ang `.env`:
+1. Collect each system's URL and key (keys are shared privately): `CRM_API_URL` + `CRM_API_KEY`, `PROC_API_URL` + `PROC_API_KEY`, `HR_API_URL` + `HR_API_KEY`.
+   URLs already end in `/api/integration/v1`, e.g. `http://13.211.38.234:8000/api/integration/v1`.
+2. Set the URLs in `~/app/.env`, then store each key with the helper script (input is hidden):
    ```bash
-   cd ~/app && nano .env
+   ~/set-key.sh PROC      # or CRM, HR
    ```
-   Ilagay ang mga URL at key, tapos gawing `INTEGRATION_ENABLED=true`. I-save (Ctrl+O, Enter, Ctrl+X).
-3. I-apply (binabasa lang ng containers ang `.env` kapag ginawa ulit):
+3. Set `INTEGRATION_ENABLED=true` in `~/app/.env` and apply it:
    ```bash
    sudo docker compose up -d
    ```
-4. Suriin ang koneksyon at mga key:
+4. Check connectivity and keys:
    ```bash
    sudo docker compose exec -T api php artisan integration:health
    ```
-   Dapat `OK` ang Health at API key ng bawat system.
-5. Kunin ang mga kopya (employees, branches, departments, suppliers, supplier products):
+5. Pull master data:
    ```bash
    sudo docker compose exec -T api php artisan integration:sync-masterdata
    ```
-6. Tingnan ang **Settings → Integrations** sa frontend (Admin): dapat green ang bawat system.
-7. End-to-end test (B10). Bahagi ng INV: A8 sa `docs/team/BAHAGI-A-INV.md`.
+6. Open **Settings → Integrations** in the frontend (Admin) and confirm every system is green.
+7. Run the group's end-to-end test.
 
-Ang sariling `INTEGRATION_API_KEY` ng INV (ibibigay sa grupo nang pribado):
+INV's own key, to share privately with the group:
 
 ```bash
 grep ^INTEGRATION_API_KEY ~/app/.env
 ```
 
-## Kapag may problema
+## Troubleshooting
 
 ```bash
 sudo docker compose ps
 sudo docker compose logs --tail=50 api
 sudo docker compose logs --tail=50 scheduler
-sudo docker compose exec -T api php artisan integration:process-outbox   # ipadala agad ang outbox
+sudo docker compose exec -T api php artisan integration:process-outbox   # send the outbox now
 ```

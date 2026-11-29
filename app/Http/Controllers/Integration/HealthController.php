@@ -7,7 +7,7 @@ use Illuminate\Http\JsonResponse;
 
 class HealthController extends Controller
 {
-    /** GET /api/integration/v1/health (walang API key) */
+    /** GET /api/integration/v1/health (no API key required) */
     public function __invoke(): JsonResponse
     {
         return response()->json([

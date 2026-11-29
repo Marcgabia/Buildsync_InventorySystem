@@ -8,7 +8,7 @@ use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Support\IntegrationResponse;
 
-/** Mga KOPYA (read-only) para sa dropdowns at display. */
+/** Read-only master-data copies for dropdowns and display. */
 class LookupController extends Controller
 {
     public function __invoke()

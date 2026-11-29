@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import api, { errorText } from './api'
 
-/** Simpleng GET helper: const { data, error, loading, reload } = useFetch('/stock', params) */
+/** Small GET helper: const { data, error, loading, reload } = useFetch('/stock', params) */
 export default function useFetch(url, params) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')

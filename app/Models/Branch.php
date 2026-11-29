@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** KOPYA galing HR (read-only sa INV). */
+/** Read-only copy owned by HR. */
 class Branch extends Model
 {
     protected $fillable = ['branch_code', 'name', 'city', 'status', 'source_updated_at'];

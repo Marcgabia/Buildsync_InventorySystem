@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * SARILING data ng INV (A3): products, warehouses, stocks, stock movements, low-stock alerts.
+ * Data owned by INV (A3): products, warehouses, stocks, stock movements, low-stock alerts.
  */
 return new class extends Migration
 {
@@ -32,7 +32,7 @@ return new class extends Migration
             $table->string('warehouse_code')->unique();
             $table->string('name');
             $table->string('branch_code')->index();
-            $table->boolean('is_default')->default(false); // isa lang na default bawat branch (sa app ito sinisiguro)
+            $table->boolean('is_default')->default(false); // one default per branch (enforced by the application)
             $table->string('status')->default('Active');
             $table->timestamps();
         });
@@ -41,7 +41,7 @@ return new class extends Migration
             $table->id();
             $table->string('sku');
             $table->string('warehouse_code');
-            $table->unsignedInteger('quantity')->default(0); // hindi puwedeng negative
+            $table->unsignedInteger('quantity')->default(0); // never negative
             $table->timestamps();
 
             $table->unique(['sku', 'warehouse_code']);
@@ -68,7 +68,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('stock_movement_id')->constrained('stock_movements')->cascadeOnDelete();
             $table->string('sku')->index();
-            $table->unsignedInteger('quantity'); // laging positibo
+            $table->unsignedInteger('quantity'); // always positive; movement_type decides the direction
             $table->unsignedInteger('quantity_before');
             $table->unsignedInteger('quantity_after');
         });
@@ -89,7 +89,7 @@ return new class extends Migration
             $table->index(['sku', 'warehouse_code', 'status']);
         });
 
-        // Para sa PREFIX-YYYYMMDD-0001 na walang doble (ni-lo-lock ang row habang gumagawa ng numero).
+        // Daily counters for PREFIX-YYYYMMDD-0001 numbers (row is locked while a number is generated).
         Schema::create('number_sequences', function (Blueprint $table) {
             $table->id();
             $table->string('sequence_key')->unique(); // hal. SM-20261126

@@ -43,7 +43,7 @@ class IntegrationApiTest extends IntegrationTestCase
             ->assertJsonPath('message', 'Insufficient stock')
             ->assertJsonPath('errors', ['items.1.quantity' => ['Only 100 left for SKU-0002 in WH-001']]);
 
-        // All-or-nothing: hindi rin nabawasan ang SKU-0001.
+        // All-or-nothing: SKU-0001 was not reduced either.
         $this->assertSame(100, $this->qty('SKU-0001'));
         $this->assertSame(100, $this->qty('SKU-0002'));
         $this->assertDatabaseMissing('stock_movements', ['reference_number' => 'TXN-20261126-000045']);
@@ -112,7 +112,7 @@ class IntegrationApiTest extends IntegrationTestCase
         $this->assertSame('320.00', $first['price']);
         $this->assertStringEndsWith('+08:00', $first['updated_at']);
 
-        // updated_since: isa lang ang binago pagkatapos ng cutoff.
+        // updated_since: only one product changed after the cutoff.
         $this->travel(1)->hours();
         $cutoff = now()->toIso8601String();
         $this->travel(1)->minutes();

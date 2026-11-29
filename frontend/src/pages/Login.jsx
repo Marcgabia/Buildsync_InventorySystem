@@ -6,7 +6,7 @@ import { errorText } from '../api'
 export default function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('maria.santos@example.com')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -17,7 +17,7 @@ export default function Login() {
     setError('')
     try {
       await login(email, password)
-      navigate('/stock')
+      navigate('/dashboard')
     } catch (err) {
       setError(errorText(err))
     } finally {
@@ -27,22 +27,28 @@ export default function Login() {
 
   return (
     <div className="login-page">
-      <form className="card login" onSubmit={submit}>
-        <h1>
-          BuildSync <span>INV</span>
-        </h1>
-        <p className="muted">Inventory System</p>
-        <label>
-          Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <label>
-          Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </label>
-        {error && <div className="alert error">{error}</div>}
-        <button disabled={busy}>{busy ? 'Logging in…' : 'Login'}</button>
-      </form>
+      <div className="login-panel">
+        <div className="login-brand">
+          <span className="logo lg">BS</span>
+          <h1>BuildSync Inventory</h1>
+          <p>Products, warehouses and stock movements in one place.</p>
+        </div>
+        <form className="login-form" onSubmit={submit}>
+          <h2>Sign in</h2>
+          <label>
+            Email
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus />
+          </label>
+          <label>
+            Password
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          </label>
+          {error && <div className="alert error">{error}</div>}
+          <button className="btn primary block" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+      </div>
     </div>
   )
 }

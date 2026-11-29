@@ -83,7 +83,7 @@ class AuthAndScreensTest extends IntegrationTestCase
         $this->assertSame(85, $this->qty('SKU-0003'));
         $this->assertSame(60, $this->qty('SKU-0003', 'WH-002'));
 
-        // Kulang: walang nabago sa alinmang warehouse.
+        // Insufficient stock: neither warehouse changes.
         $this->withToken($token)->postJson('/api/transfers', [
             'from_warehouse_code' => 'WH-001', 'to_warehouse_code' => 'WH-002', 'items' => [['sku' => 'SKU-0003', 'quantity' => 999]],
         ])->assertStatus(422);

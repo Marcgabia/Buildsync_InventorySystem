@@ -5,8 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Bilang ng stock bawat SKU bawat warehouse.
- * HUWAG itong i-update nang direkta: laging dumaan sa StockMovementService::post().
+ * Quantity on hand per SKU per warehouse.
+ * Never update this directly: always go through StockMovementService::post().
  */
 class Stock extends Model
 {

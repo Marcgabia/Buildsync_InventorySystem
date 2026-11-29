@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Mga KOPYA (read-only sa INV): galing HR at PROC (A3).
- * Ang code ang unique, hindi ang id (B4).
+ * Read-only copies of master data owned by HR and PROC (A3).
+ * The business code is unique, not the id (B4).
  */
 return new class extends Migration
 {

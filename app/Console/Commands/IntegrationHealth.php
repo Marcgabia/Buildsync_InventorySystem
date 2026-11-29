@@ -7,18 +7,18 @@ use Illuminate\Console\Command;
 
 /**
  * php artisan integration:health
- * Sinusuri kung naaabot ang ibang system (GET /health) at kung tama ang API key nila
- * (GET sa isang endpoint na may key). Gamitin sa simula ng Yugto 2.
+ * Checks that the other systems are reachable (GET /health) and that their API key works
+ * (GET on a key-protected endpoint). Use at the start of Phase 2.
  */
 class IntegrationHealth extends Command
 {
     protected $signature = 'integration:health';
 
-    protected $description = 'Suriin ang koneksyon at API key ng CRM, PROC at HR';
+    protected $description = 'Check connectivity and API keys for CRM, PROC and HR';
 
-    /** Isang endpoint na may key ang bawat system, para masubukan ang key. */
+    /** One key-protected endpoint per system, used to verify the key. */
     private const KEY_CHECK = [
-        'CRM' => null,                 // walang GET na listahan ang CRM para sa INV; health lang
+        'CRM' => null,                 // CRM exposes no list endpoint for INV; health only
         'PROC' => '/suppliers',
         'HR' => '/employees',
     ];
@@ -31,7 +31,7 @@ class IntegrationHealth extends Command
         foreach (self::KEY_CHECK as $system => $endpoint) {
             $url = config("integration.systems.{$system}.url");
             if (! $url) {
-                $rows[] = [$system, '—', 'walang URL', '—'];
+                $rows[] = [$system, '—', 'no URL', '—'];
 
                 continue;
             }
@@ -40,7 +40,7 @@ class IntegrationHealth extends Command
             $key = $endpoint
                 ? (config("integration.systems.{$system}.key")
                     ? $this->check(fn () => $client->send($system, 'GET', $endpoint, ['per_page' => 1], null, 5), fn ($r) => $r->successful())
-                    : 'walang key')
+                    : 'no key')
                 : 'n/a';
 
             $rows[] = [$system, $url, $health, $key];

@@ -9,22 +9,22 @@ use App\Services\Integration\IntegrationClient;
 use App\Support\IntegrationResponse;
 use Illuminate\Http\Request;
 
-/** Integrations page (Settings, Admin lang) – A4. */
+/** Integrations page (Settings, Admin only) – A4. */
 class IntegrationAdminController extends Controller
 {
-    /** Health ng bawat system (green/red). */
+    /** Health of every system (green/red). */
     public function health(IntegrationClient $client)
     {
         $result = [];
         foreach (array_keys(config('integration.systems')) as $system) {
             if ($system === config('integration.system_code')) {
-                $result[] = ['system' => $system, 'ok' => true, 'message' => 'Ito ang system na ito', 'configured' => true];
+                $result[] = ['system' => $system, 'ok' => true, 'message' => 'This system', 'configured' => true];
 
                 continue;
             }
             $configured = (bool) config("integration.systems.{$system}.url");
             if (! $configured) {
-                $result[] = ['system' => $system, 'ok' => false, 'message' => "Walang {$system}_API_URL", 'configured' => false];
+                $result[] = ['system' => $system, 'ok' => false, 'message' => "{$system}_API_URL not set", 'configured' => false];
 
                 continue;
             }
@@ -43,7 +43,7 @@ class IntegrationAdminController extends Controller
         ]);
     }
 
-    /** Outbox, may filter na status. */
+    /** Outbox, filterable by status. */
     public function outbox(Request $request)
     {
         $q = IntegrationOutbox::latest('id');
@@ -67,16 +67,16 @@ class IntegrationAdminController extends Controller
         ]));
     }
 
-    /** "Retry" button: ibinabalik ang failed sa pending. */
+    /** "Retry" button: moves a failed row back to pending. */
     public function retry(int $id)
     {
         $row = IntegrationOutbox::findOrFail($id);
         $row->update(['status' => 'pending', 'attempts' => 0, 'next_attempt_at' => null, 'last_error' => null]);
 
-        return IntegrationResponse::ok(['id' => $row->id, 'status' => $row->status], 'Ibinalik sa pending');
+        return IntegrationResponse::ok(['id' => $row->id, 'status' => $row->status], 'Moved back to pending');
     }
 
-    /** Ang huling 100 na integration logs. */
+    /** The latest 100 integration log entries. */
     public function logs()
     {
         return IntegrationResponse::ok(IntegrationLog::latest('id')->limit(100)->get()->map(fn (IntegrationLog $l) => [

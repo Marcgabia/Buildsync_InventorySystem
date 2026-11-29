@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** KOPYA galing HR (read-only sa INV). */
+/** Read-only copy owned by HR. */
 class Employee extends Model
 {
     protected $fillable = [
@@ -17,7 +17,7 @@ class Employee extends Model
         'source_updated_at' => 'datetime',
     ];
 
-    /** B7: true lang ang can_login kung Active o On Leave. */
+    /** B7: can_login is true only for Active or On Leave employees. */
     public static function canLoginFor(?string $status): bool
     {
         return in_array($status, ['Active', 'On Leave'], true);

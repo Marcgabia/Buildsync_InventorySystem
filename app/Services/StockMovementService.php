@@ -14,9 +14,9 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * ANG PUSO NG INV (A4).
- * Iisang daan para sa LAHAT ng pagbabago ng stock: API (CRM/PROC) at sariling screens.
- * Bawat pagbabago ng stocks.quantity ay may stock_movements row, sa iisang transaction.
+ * Core of the inventory system (A4).
+ * The single entry point for EVERY stock change: the integration API (CRM/PROC) and the INV screens.
+ * Every change to stocks.quantity is recorded as a stock_movements row in the same transaction.
  */
 class StockMovementService
 {
@@ -28,13 +28,13 @@ class StockMovementService
      * @param  array{movement_type:string, source_system:string, reference_number:string,
      *               branch_code?:?string, warehouse_code?:?string, performed_by?:?string,
      *               remarks?:?string, items:array<int, array{sku:string, quantity:int}>}  $data
-     * @return array{movement: StockMovement, created: bool}  created=false kapag inulit (idempotent)
+     * @return array{movement: StockMovement, created: bool}  created=false when the request is a repeat (idempotent)
      *
      * @throws StockMovementException (422)
      */
     public function post(array $data): array
     {
-        // Kapag natanggap na dati ang parehong source_system + reference_number: ibalik lang (walang doble).
+        // Same source_system + reference_number already received: return the existing movement (no duplicate).
         if ($existing = $this->findExisting($data)) {
             return ['movement' => $existing, 'created' => false];
         }
@@ -42,7 +42,7 @@ class StockMovementService
         try {
             $movement = DB::transaction(fn () => $this->postInTransaction($data));
         } catch (UniqueConstraintViolationException $e) {
-            // Sabay na dumating ang parehong request: ang nauna ang nanalo, ibalik iyon.
+            // The same request arrived concurrently: the first one wins, return it.
             if ($existing = $this->findExisting($data)) {
                 return ['movement' => $existing, 'created' => false];
             }
@@ -65,7 +65,7 @@ class StockMovementService
         $source = $data['source_system'];
         $items = array_values($data['items'] ?? []);
 
-        // 0. Bagay ba ang movement_type sa source_system? (hal. bawal ang PURCHASE_IN galing CRM)
+        // 0. Is the movement_type allowed for this source_system? (e.g. CRM may not send PURCHASE_IN)
         if (! in_array($type, StockMovement::TYPES_BY_SOURCE[$source] ?? [], true)) {
             throw new StockMovementException('Invalid movement type for source system', [
                 'movement_type' => ["{$type} is not allowed for source_system {$source}"],
@@ -75,11 +75,11 @@ class StockMovementService
             throw new StockMovementException('Validation failed', ['items' => ['At least one item is required']]);
         }
 
-        // 1. Alamin ang warehouse. Kapag null, ang default warehouse ng branch_code.
+        // 1. Resolve the warehouse. When null, use the default warehouse of branch_code.
         [$branchCode, $warehouse] = $this->resolveWarehouse($data['branch_code'] ?? null, $data['warehouse_code'] ?? null);
         $wh = $warehouse->warehouse_code;
 
-        // Kilala ba ang lahat ng SKU?
+        // Are all SKUs known?
         $skus = array_values(array_unique(array_column($items, 'sku')));
         $known = Product::whereIn('sku', $skus)->pluck('sku')->all();
         $errors = [];
@@ -92,7 +92,7 @@ class StockMovementService
             throw new StockMovementException('Unknown sku', $errors);
         }
 
-        // 2. I-lock ang stocks rows (lockForUpdate). Naka-sort para hindi mag-deadlock.
+        // 2. Lock the stock rows (lockForUpdate), in sorted order to avoid deadlocks.
         sort($skus);
         $stocks = [];
         foreach ($skus as $sku) {
@@ -103,7 +103,7 @@ class StockMovementService
             $stocks[$sku] = Stock::where('sku', $sku)->where('warehouse_code', $wh)->lockForUpdate()->first();
         }
 
-        // 3. Kalkulahin. Para sa *_OUT: kapag kulang kahit ISA, walang babaguhin (all-or-nothing).
+        // 3. Calculate. For *_OUT: if ANY item is short, nothing is changed (all-or-nothing).
         $isOut = StockMovement::isOut($type);
         $running = array_map(fn (Stock $s) => $s->quantity, $stocks);
         $lines = [];
@@ -123,7 +123,7 @@ class StockMovementService
             throw new StockMovementException('Insufficient stock', $errors);
         }
 
-        // 4. Isulat: stocks + stock_movements + stock_movement_items.
+        // 4. Write stocks + stock_movements + stock_movement_items.
         $movement = StockMovement::create([
             'movement_number' => NumberGenerator::next('SM'),
             'movement_type' => $type,
@@ -142,7 +142,7 @@ class StockMovementService
             $stock->update(['quantity' => $running[$sku]]);
         }
 
-        // 5. Low-stock check (F4), sa PAREHONG transaction.
+        // 5. Low-stock check (F4) inside the SAME transaction.
         foreach ($stocks as $sku => $stock) {
             $this->lowStock->check($sku, $wh, $branchCode, $running[$sku], $isOut);
         }

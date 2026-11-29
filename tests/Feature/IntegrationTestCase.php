@@ -6,7 +6,7 @@ use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Base ng integration tests: may sample data (Bahagi C) at may API key. */
+/** Base class for feature tests: seeds the shared sample data and sets an API key. */
 abstract class IntegrationTestCase extends TestCase
 {
     use RefreshDatabase;

@@ -9,21 +9,21 @@ use Illuminate\Console\Command;
 
 /**
  * php artisan integration:process-outbox  (B7)
- * Ipinapadala ang pending rows kapag INTEGRATION_ENABLED=true. Naka-schedule everyMinute().
+ * Sends pending rows when INTEGRATION_ENABLED=true. Scheduled everyMinute().
  *
- * Retry rule: kapag nag-fail → attempts + 1, next_attempt_at = 1, 2, 4, 8 minuto.
- * Pagdating ng 5 attempts → failed. Kapag 422 → failed agad (mali ang data, hindi aayos kahit ulitin).
+ * Retry rule: on failure → attempts + 1 and next_attempt_at = now + 1, 2, 4, 8 minutes.
+ * After 5 attempts → failed. A 422 response fails immediately (bad data will not fix itself).
  */
 class ProcessOutbox extends Command
 {
     protected $signature = 'integration:process-outbox {--limit=50}';
 
-    protected $description = 'Ipadala ang pending na integration_outbox rows';
+    protected $description = 'Send pending integration_outbox rows';
 
     public function handle(IntegrationClient $client): int
     {
         if (! config('integration.enabled')) {
-            $this->info('INTEGRATION_ENABLED=false: walang ipapadala (mananatiling pending).');
+            $this->info('INTEGRATION_ENABLED=false: nothing sent (rows stay pending).');
 
             return self::SUCCESS;
         }
@@ -57,18 +57,18 @@ class ProcessOutbox extends Command
                 $row->update(['status' => 'failed', 'attempts' => $attempts, 'last_error' => $error, 'next_attempt_at' => null]);
                 $this->warn("failed #{$row->id} {$error}");
             } else {
-                $delay = 2 ** ($attempts - 1); // 1, 2, 4, 8 minuto
+                $delay = 2 ** ($attempts - 1); // 1, 2, 4, 8 minutes
                 $row->update(['attempts' => $attempts, 'last_error' => $error, 'next_attempt_at' => now()->addMinutes($delay)]);
-                $this->warn("retry  #{$row->id} sa loob ng {$delay} min: {$error}");
+                $this->warn("retry  #{$row->id} in {$delay} min: {$error}");
             }
         }
 
-        $this->info("Tapos: {$rows->count()} row(s) na-proseso.");
+        $this->info("Done: {$rows->count()} row(s) processed.");
 
         return self::SUCCESS;
     }
 
-    /** F4: kapag 2xx ang sagot ng PROC sa purchase request, i-save ang pr_number sa alert. */
+    /** F4: when PROC accepts a purchase request (2xx), store its pr_number on the alert. */
     private function afterSent(IntegrationOutbox $row, array $body): void
     {
         if ($row->target_system === 'PROC' && $row->endpoint === '/purchase-requests') {

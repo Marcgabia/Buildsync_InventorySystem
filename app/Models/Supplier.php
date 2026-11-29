@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** KOPYA galing PROC (read-only sa INV). */
+/** Read-only copy owned by PROC. */
 class Supplier extends Model
 {
     protected $fillable = ['supplier_code', 'name', 'contact_person', 'email', 'phone', 'status', 'source_updated_at'];

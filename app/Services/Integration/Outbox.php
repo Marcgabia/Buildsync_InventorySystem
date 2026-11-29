@@ -5,9 +5,9 @@ namespace App\Services\Integration;
 use App\Models\IntegrationOutbox;
 
 /**
- * Outbox (B7): naglalagay lang ng row sa integration_outbox. HINDI pa nagpapadala.
- * Ang ProcessOutbox command ang magpapadala mamaya (kapag INTEGRATION_ENABLED=true).
- * Dahil unique ang (target_system, endpoint, reference_number), walang doble kahit tawagin ulit.
+ * Outbox (B7): only queues a row in integration_outbox; it does NOT send anything.
+ * The ProcessOutbox command delivers it later (when INTEGRATION_ENABLED=true).
+ * (target_system, endpoint, reference_number) is unique, so repeated pushes never duplicate.
  */
 class Outbox
 {

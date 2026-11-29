@@ -11,8 +11,8 @@ use Illuminate\Validation\Rule;
 class StockMovementController extends Controller
 {
     /**
-     * POST /api/integration/v1/stock-movements (F3 galing CRM, F5 galing PROC). Body sa B9.
-     *  201 → bago;  200 → inulit (parehong source_system + reference_number);  422 → may mali / kulang na stock.
+     * POST /api/integration/v1/stock-movements (F3 from CRM, F5 from PROC). Body defined in B9.
+     *  201 → created;  200 → repeat (same source_system + reference_number);  422 → invalid data / insufficient stock.
      */
     public function store(Request $request, StockMovementService $service)
     {

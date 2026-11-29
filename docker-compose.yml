@@ -1,8 +1,8 @@
 # Team standard (B3): services api, frontend, db, scheduler.
-# Galing sa CRM ni Ralph, inayos para tumugma sa standard.
-# Ang mga ${...} ay binabasa mula sa .env na katabi ng file na ito.
+# Based on the CRM project setup, adjusted to the team standard.
+# ${...} values are read from the .env file next to this file.
 
-# Iisang set ng environment para sa api at scheduler (para hindi magkaiba).
+# Shared environment for api and scheduler (so they never drift apart).
 x-laravel-env: &laravel-env
   APP_NAME: "${APP_NAME:-My System}"
   APP_ENV: "${APP_ENV:-local}"
@@ -53,7 +53,7 @@ services:
     command: ["php", "artisan", "schedule:work"]
     environment:
       <<: *laravel-env
-      RUN_MIGRATIONS: "false"   # ang api lang ang nagma-migrate
+      RUN_MIGRATIONS: "false"   # only the api container runs migrations
     depends_on:
       - api
 
@@ -65,7 +65,7 @@ services:
       MYSQL_USER: app_user
       MYSQL_PASSWORD: app_password
       MYSQL_ROOT_PASSWORD: root_password
-    # Walang "ports": ang MySQL ay sa loob lang ng Docker (standard B3).
+    # No "ports": MySQL is reachable only inside Docker (standard B3).
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:

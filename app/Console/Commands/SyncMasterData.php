@@ -15,21 +15,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * php artisan integration:sync-masterdata  (A6 / B7) – Yugto 2.
- * Kinukuha ang mga KOPYA mula sa may-ari gamit ang updated_since (lahat ng page):
+ * php artisan integration:sync-masterdata  (A6 / B7) – Phase 2.
+ * Pulls read-only copies from their owners using updated_since (all pages):
  *   HR:   /employees, /branches, /departments
  *   PROC: /suppliers, /supplier-products
  */
 class SyncMasterData extends Command
 {
-    protected $signature = 'integration:sync-masterdata {--only= : HR o PROC lang}';
+    protected $signature = 'integration:sync-masterdata {--only= : Sync only HR or PROC}';
 
-    protected $description = 'I-sync ang mga kopya (employees, branches, departments, suppliers, supplier products)';
+    protected $description = 'Sync master-data copies (employees, branches, departments, suppliers, supplier products)';
 
     public function handle(IntegrationClient $client): int
     {
         if (! config('integration.enabled')) {
-            $this->info('INTEGRATION_ENABLED=false: hindi muna magsi-sync (Yugto 2 pa ito).');
+            $this->info('INTEGRATION_ENABLED=false: sync skipped (Phase 2 feature).');
 
             return self::SUCCESS;
         }
@@ -49,14 +49,14 @@ class SyncMasterData extends Command
     private function safely(string $system, callable $fn): void
     {
         if (! config("integration.systems.{$system}.url")) {
-            $this->warn("Laktaw {$system}: walang {$system}_API_URL");
+            $this->warn("Skipping {$system}: {$system}_API_URL is not set");
 
             return;
         }
         try {
             $fn();
         } catch (\Throwable $e) {
-            // Kapag down ang isang system, tuloy pa rin ang iba (B5).
+            // One system being down must not stop the others (B5).
             $this->error("{$system} sync failed: {$e->getMessage()}");
             report($e);
         }
@@ -82,12 +82,12 @@ class SyncMasterData extends Command
             'employment_status' => $r['employment_status'] ?? 'Active',
             'can_login' => (bool) ($r['can_login'] ?? Employee::canLoginFor($r['employment_status'] ?? null)),
         ], function (Employee $emp) {
-            // I-update ang user na may parehong employee_no. Hindi gumagawa ng bagong user nang awtomatiko.
+            // Update the user with the same employee_no. Users are never created automatically.
             $user = User::where('employee_no', $emp->employee_no)->first();
             if ($user) {
                 $user->update(['employment_status' => $emp->employment_status, 'can_login' => $emp->can_login]);
                 if (! $emp->can_login) {
-                    $user->tokens()->delete(); // F1: burahin ang Sanctum tokens
+                    $user->tokens()->delete(); // F1: revoke Sanctum tokens
                 }
             }
         });
@@ -112,7 +112,7 @@ class SyncMasterData extends Command
         ]);
         $this->info("PROC supplier products: {$n}");
 
-        // products.preferred_supplier_code ← is_preferred = true (ang tanging field ng products na galing sa iba).
+        // products.preferred_supplier_code ← is_preferred = true (the only product field owned by another system).
         foreach (Product::all() as $product) {
             $preferred = SupplierProduct::where('sku', $product->sku)->where('is_preferred', true)->orderBy('supplier_code')->value('supplier_code');
             if ($product->preferred_supplier_code !== $preferred) {
@@ -122,8 +122,8 @@ class SyncMasterData extends Command
     }
 
     /**
-     * Kinukuha ang lahat ng page mula sa updated_since (= pinakabagong source_updated_at na hawak na),
-     * at nag-u-upsert gamit ang code.
+     * Fetches all pages since updated_since (= newest source_updated_at we already have)
+     * and upserts by business code.
      *
      * @param  class-string<Model>  $model
      */

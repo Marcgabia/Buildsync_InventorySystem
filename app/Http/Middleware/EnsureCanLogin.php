@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Kahit may token pa, bawal na kapag naging false ang can_login (F1). */
+/** Blocks existing tokens as soon as can_login becomes false (F1). */
 class EnsureCanLogin
 {
     public function handle(Request $request, Closure $next): Response
@@ -15,7 +15,7 @@ class EnsureCanLogin
         if ($request->user() && ! $request->user()->can_login) {
             $request->user()->tokens()->delete();
 
-            return IntegrationResponse::error('Hindi na aktibo ang account na ito', [], 401);
+            return IntegrationResponse::error('This account is no longer active', [], 401);
         }
 
         return $next($request);

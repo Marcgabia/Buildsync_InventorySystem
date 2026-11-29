@@ -11,8 +11,8 @@ use App\Support\NumberGenerator;
 
 /**
  * F4 – Low-stock → PROC (A4).
- * Tinatawag ng StockMovementService sa loob ng parehong transaction
- * (naka-lock na ang stocks row, kaya walang dobleng alert kahit sabay-sabay ang benta).
+ * Called by StockMovementService inside the same transaction. The stock row is
+ * already locked, so concurrent sales can never create duplicate alerts.
  */
 class LowStockService
 {
@@ -28,7 +28,7 @@ class LowStockService
             ->where('status', 'Open')
             ->first();
 
-        // Tumaas ulit sa itaas ng reorder_level → i-close ang alert.
+        // Stock is back above reorder_level → close the open alert.
         if ($quantity > $product->reorder_level) {
             if ($open) {
                 $open->update(['status' => 'Closed', 'closed_at' => now()]);
@@ -37,7 +37,7 @@ class LowStockService
             return;
         }
 
-        // Pagkatapos ng BAWAS: ≤ reorder_level at wala pang Open na alert → bagong alert + PR sa outbox.
+        // After a DECREASE: at or below reorder_level and no open alert yet → new alert + purchase request in the outbox.
         if (! $wasDecrease || $open) {
             return;
         }
@@ -66,7 +66,7 @@ class LowStockService
         ], $alert->alert_number);
     }
 
-    /** Isang Active na empleyado sa DEP-005 (Warehouse) ng branch. Kung wala, null. */
+    /** An active employee of DEP-005 (Warehouse) in the branch, or null if none. */
     private function requestedBy(string $branchCode): ?string
     {
         return Employee::where('branch_code', $branchCode)
@@ -76,7 +76,7 @@ class LowStockService
             ->value('employee_no');
     }
 
-    /** Ngayon + lead_time_days ng preferred supplier. Kung wala, ngayon + 7 araw. */
+    /** Today + lead_time_days of the preferred supplier, or today + 7 days if unknown. */
     private function neededBy(Product $product): string
     {
         $query = SupplierProduct::where('sku', $product->sku)->where('is_preferred', true);

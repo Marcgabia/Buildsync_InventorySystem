@@ -9,21 +9,21 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Tumatawag sa ibang system (B7). Lahat ng tawag ay isinusulat sa integration_logs (direction = out).
+ * Calls other systems (B7). Every call is written to integration_logs (direction = out).
  *
  *   $client->send('PROC', 'POST', '/purchase-requests', [...], 'LSA-20261126-0001');
  */
 class IntegrationClient
 {
     /**
-     * @throws RuntimeException kapag walang URL ang system
-     * @throws ConnectionException kapag hindi maabot (down / timeout)
+     * @throws RuntimeException when the system has no URL configured
+     * @throws ConnectionException when the system is unreachable (down / timeout)
      */
     public function send(string $system, string $method, string $endpoint, array $payload = [], ?string $referenceNumber = null, ?int $timeout = null): Response
     {
         $cfg = config("integration.systems.{$system}");
         if (empty($cfg['url'])) {
-            throw new RuntimeException("Walang {$system}_API_URL sa .env");
+            throw new RuntimeException("{$system}_API_URL is not set in .env");
         }
 
         $url = rtrim($cfg['url'], '/').'/'.ltrim($endpoint, '/');
@@ -59,7 +59,7 @@ class IntegrationClient
     }
 
     /**
-     * Kinukuha ang LAHAT ng page ng isang listahan (B5 format: data.items + data.meta.last_page).
+     * Fetches EVERY page of a list endpoint (B5 format: data.items + data.meta.last_page).
      *
      * @return array<int, array>
      */
